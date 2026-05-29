@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>El Niño Explorer · Interactive ENSO Globe</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🌀</span>
+      <div>
+        <h1>El Niño Explorer</h1>
+        <p>Interactive ENSO sea-surface-temperature globe · historical comparison</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <button id="aboutBtn" class="about-btn">ⓘ What is El Niño?</button>
+      <label class="switch">
+        <input type="checkbox" id="compareToggle" />
+        <span class="slider"></span>
+        <span class="switch-lbl">Compare two events</span>
+      </label>
+    </div>
+  </header>
+
+  <main class="layout">
+    <!-- LEFT: controls -->
+    <aside class="panel controls">
+      <section class="ctrl-block">
+        <h3>Event</h3>
+        <div id="eventChips" class="chips"></div>
+        <div id="compareBar" class="compare-bar">
+          <label>Globe A
+            <select id="selA"></select>
+          </label>
+          <span class="vs">vs</span>
+          <label>Globe B
+            <select id="selB"></select>
+          </label>
+        </div>
+        <div id="syncRow" class="sync-row">
+          <button id="syncBtn" class="sync-btn">⟲ Sync B to A's view</button>
+          <label class="check link-check"><input type="checkbox" id="linkToggle" /> Lock views together</label>
+        </div>
+      </section>
+
+      <section class="ctrl-block">
+        <h3>Timeline <small>onset → decay</small></h3>
+        <input type="range" id="monthSlider" min="0" max="11" step="1" value="7" />
+        <div class="slider-out">Month: <b id="monthOut">Nov</b></div>
+        <button id="playBtn" class="play">▶ Play timeline</button>
+      </section>
+
+      <section class="ctrl-block">
+        <h3>Intensity scale</h3>
+        <input type="range" id="intensity" min="0" max="1.5" step="0.05" value="1" />
+        <div class="slider-out">Factor: <b id="intensityOut">1.00×</b></div>
+        <p class="hint">Scales the modelled warm-tongue magnitude — explore "what-if" amplification.</p>
+      </section>
+
+      <section class="ctrl-block">
+        <h3>Teleconnection map <small>NOAA · DJF</small></h3>
+        <label class="check"><input type="checkbox" id="togglePatches" checked /> Show impact zones (wet / dry / warm)</label>
+        <label class="check"><input type="checkbox" id="toggleLabels" /> Show region labels</label>
+        <label class="row"><span>Zone opacity</span>
+          <input type="range" id="teleOpacity" min="0" max="1" step="0.05" value="0.92" /></label>
+        <p class="hint">The typical El Niño (warm-episode) pattern — the <b>same for every El Niño winter</b>; strength scales with the event &amp; timeline.</p>
+      </section>
+
+      <section class="ctrl-block">
+        <h3>Display</h3>
+        <label class="row"><span>SST overlay opacity</span>
+          <input type="range" id="opacity" min="0.2" max="1" step="0.05" value="0.92" /></label>
+        <label class="check"><input type="checkbox" id="toggleMarkers" checked /> Impact markers (hover for info)</label>
+        <label class="check"><input type="checkbox" id="toggleRotate" checked /> Auto-rotate</label>
+      </section>
+
+      <section class="ctrl-block">
+        <h3>Fly to region</h3>
+        <div id="regionFocus" class="region-grid"></div>
+      </section>
+    </aside>
+
+    <!-- CENTER: globe stage -->
+    <section id="stage" class="stage">
+      <div class="globe-cell">
+        <div id="globeA" class="globe-canvas"></div>
+        <div class="globe-tag" id="tagA"><span id="labelA"></span></div>
+      </div>
+      <div class="globe-cell second">
+        <div id="globeB" class="globe-canvas"></div>
+        <div class="globe-tag" id="tagB"><span id="labelB"></span></div>
+      </div>
+
+      <div class="legend">
+        <div class="legend-top">
+          <span>cooler</span>
+          <div id="legendRamp" class="ramp"></div>
+          <span>warmer</span>
+        </div>
+        <div class="legend-scale"><span>−3°C</span><span>0</span><span>+4°C</span></div>
+        <div id="classKey" class="class-key"></div>
+        <div id="telKey" class="class-key"></div>
+      </div>
+    </section>
+
+    <!-- RIGHT: info -->
+    <aside class="panel info">
+      <div class="news-card">
+        <h4>Latest El Niño news <span id="newsBadge" class="news-badge">curated</span></h4>
+        <div id="newsList" class="news-list"></div>
+      </div>
+
+      <div id="regionCard" class="region-card"></div>
+
+      <div id="infoA" class="info-card"></div>
+      <div id="infoB" class="info-card"></div>
+
+      <div class="src-block">
+        <h4>Data sources</h4>
+        <div id="sources" class="sources"></div>
+        <p class="disclaimer">SST patterns are a schematic model of the equatorial-Pacific warm tongue driven by published Niño 3.4 / ONI values — for visualization and education, not an operational forecast.</p>
+      </div>
+    </aside>
+  </main>
+
+  <div id="tooltip" class="tooltip"></div>
+
+  <div id="aboutOverlay" class="overlay">
+    <div class="modal">
+      <button id="aboutClose" class="modal-close" aria-label="Close">×</button>
+      <h2>Understanding ENSO — El Niño &amp; La Niña</h2>
+      <div id="aboutBody"></div>
+    </div>
+  </div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

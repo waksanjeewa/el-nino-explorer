@@ -1,0 +1,11 @@
+# OS
+.DS_Store
+
+# Local editor / harness config
+.claude/
+
+# Logs
+*.log
+
+# Reference images (not used by the site)
+images/
