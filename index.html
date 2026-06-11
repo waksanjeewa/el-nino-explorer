@@ -2,8 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>El Niño Explorer · Interactive ENSO Globe</title>
+  <meta name="description" content="Interactive 3D globe for exploring & comparing El Niño events — live status, NOAA teleconnection impacts, 2026–27 projections, and the great events of 1877, 1997 & 2015." />
+  <meta name="theme-color" content="#05070f" />
+  <meta property="og:title" content="El Niño Explorer · Interactive ENSO Globe" />
+  <meta property="og:description" content="Spin the globe, compare 1877 vs 2026, and see the official El Niño projections." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
   <script type="importmap">
   {
@@ -24,6 +32,10 @@
       </div>
     </div>
     <div class="topbar-right">
+      <button id="statusPill" class="status-pill" title="El Niño Advisory — view projections">
+        <span class="pulse-dot"></span>EL NIÑO ADVISORY
+      </button>
+      <button id="projBtn" class="about-btn proj-btn">📈 Projections 2026–27</button>
       <button id="aboutBtn" class="about-btn">ⓘ What is El Niño?</button>
       <label class="switch">
         <input type="checkbox" id="compareToggle" />
@@ -143,6 +155,20 @@
       <div id="aboutBody"></div>
     </div>
   </div>
+
+  <div id="projOverlay" class="overlay">
+    <div class="modal">
+      <button id="projClose" class="modal-close" aria-label="Close">×</button>
+      <h2>Official Projections — 2026–27 El Niño</h2>
+      <div id="projBody"></div>
+    </div>
+  </div>
+
+  <nav class="mtabs" aria-label="Mobile view switcher">
+    <button class="mtab" data-view="controls">🎛 Controls</button>
+    <button class="mtab on" data-view="globe">🌍 Globe</button>
+    <button class="mtab" data-view="info">📰 Info</button>
+  </nav>
 
   <script type="module" src="js/app.js"></script>
 </body>

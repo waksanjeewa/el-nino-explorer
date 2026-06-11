@@ -123,24 +123,59 @@ export const EVENTS = [
   },
   {
     id: "2026",
-    label: "2026–27 · Projected 'Super'",
+    label: "2026–27 · Developing 'Super'",
     short: "2026",
     era: "forecast",
     forecast: true,
-    peakOni: 2.5, // CPC: super El Niño the single most likely outcome
+    peakOni: 2.5, // CPC: strong-to-very-strong the most likely outcome
     warmExtentLon: -160,
-    headline: "NOAA CPC: a 'super' El Niño is the most likely outcome",
+    headline: "El Niño Advisory in effect — conditions present & strengthening",
     summary:
-      "As of May 2026 NOAA issued an El Niño Watch. Weekly Niño 3.4 has surged to +0.9 °C, and models (ECMWF, NMME, CFSv2) favour strong-to-very-strong development by late 2026.",
+      "NOAA upgraded to an El Niño Advisory in June 2026: El Niño conditions are now present, with weekly Niño 3.4 at +0.9 °C and rising. The IRI plume holds a 97–98% chance through winter; intensification is outpacing the 1997 and 2015 super events.",
     impacts: [
-      "El Niño Watch issued; ~82% onset by May–Jul, 96% by winter",
-      "~65% chance of strong+ intensity by October 2026",
-      "Median ECMWF autumn run ≈ +3 °C in Niño 3.4",
-      "Compared widely to the catastrophic 1877–78 event",
+      "El Niño Advisory in effect; 96–97% odds through winter 2026–27 (NOAA/IRI)",
+      "~65% chance of strong+ intensity by October 2026 (CPC)",
+      "Peak odds roughly even: very strong / strong / moderate (~25% each, NDJ)",
+      "NMME mid-summer runs already exceed +3 °C in parts of the ENSO region",
     ],
-    monthly: [0.1, 0.5, 0.9, 1.3, 1.7, 2.0, 2.3, 2.5, 2.5, 2.2, 1.6, 1.0],
+    monthly: [0.5, 0.9, 1.2, 1.5, 1.8, 2.1, 2.35, 2.5, 2.5, 2.2, 1.6, 1.0],
   },
 ];
+
+// ---------------------------------------------------------------------------
+//  Official projections for the developing 2026–27 event.
+//  Sources: IRI/CPC forecast plume (issued 19 May 2026) and the NOAA CPC
+//  ENSO Diagnostic Discussion (El Niño Advisory, June 2026).
+// ---------------------------------------------------------------------------
+export const PROJECTIONS = {
+  issued: "May–June 2026",
+  status: "El Niño Advisory",
+  statusDetail: "El Niño conditions present and expected to strengthen into winter 2026–27",
+  // IRI plume: probability (%) that El Niño persists, by overlapping season
+  plume: [
+    { season: "MJJ", elnino: 98, neutral: 2 },
+    { season: "JJA", elnino: 98, neutral: 2 },
+    { season: "JAS", elnino: 98, neutral: 2 },
+    { season: "ASO", elnino: 97, neutral: 3 },
+    { season: "SON", elnino: 97, neutral: 3 },
+    { season: "OND", elnino: 97, neutral: 3 },
+    { season: "NDJ", elnino: 97, neutral: 3 },
+    { season: "DJF", elnino: 97, neutral: 3 },
+  ],
+  // CPC peak-strength odds for Nov 2026 – Jan 2027
+  strengthOdds: [
+    { name: "Very strong (≥2.0)", pct: 25, color: "#d7263d" },
+    { name: "Strong (1.5–1.9)", pct: 25, color: "#ff6b35" },
+    { name: "Moderate (1.0–1.4)", pct: 25, color: "#ffb24c" },
+    { name: "Weak / neutral", pct: 25, color: "#9aa7b4" },
+  ],
+  notes: [
+    "Weekly Niño 3.4 reached +0.9 °C by mid-May 2026 and is rising rapidly.",
+    "Intensification is currently outpacing the 1997 and 2015 super El Niños at the same stage.",
+    "Forecasts issued near the spring predictability barrier carry extra uncertainty (IRI).",
+    "Next official CPC Diagnostic Discussion: 11 June 2026.",
+  ],
+};
 
 export const MONTH_LABELS = [
   "Apr", "May", "Jun", "Jul", "Aug", "Sep",
@@ -248,13 +283,13 @@ export const TELE_MAP = [
   { cat: "wet",     lon: -58,  lat: -36, lonR: 8, latR: 7,  label: "Wet" },         // SE South America
 ];
 
-// Curated, real El Niño headlines (as of May 2026) — used as the live-feed
+// Curated, real El Niño headlines (updated June 2026) — used as the live-feed
 // fallback when the runtime RSS fetch is blocked by the browser/CORS.
 export const NEWS_FALLBACK = [
-  { title: "NOAA CPC — ENSO Diagnostic Discussion (official advisory)", source: "NOAA Climate Prediction Center", url: "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml" },
-  { title: "WMO: Likelihood increases of El Niño", source: "World Meteorological Organization", url: "https://wmo.int/media/news/wmo-likelihood-increases-of-el-nino" },
-  { title: "May 2026 ENSO Quick Look — 97–98% chance of El Niño", source: "IRI, Columbia University", url: "https://iri.columbia.edu/our-expertise/climate/forecasts/enso/current/" },
-  { title: "NOAA reveals 2026 Atlantic hurricane forecast as Super El Niño looms", source: "FOX Weather", url: "https://www.foxweather.com/weather-news/noaa-2026-hurricane-season-forecast-may" },
+  { title: "El Niño Advisory in effect — conditions present, strengthening into winter", source: "NOAA Climate Prediction Center", url: "https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml" },
+  { title: "May 2026 ENSO Quick Look — 97–98% odds of El Niño through winter 2026–27", source: "IRI, Columbia University", url: "https://iri.columbia.edu/our-expertise/climate/forecasts/enso/current/" },
+  { title: "Official CPC ENSO strength probabilities (relative ONI)", source: "NOAA CPC", url: "https://cpc.ncep.noaa.gov/products/analysis_monitoring/enso/roni/strengths.php" },
+  { title: "ENSO conditions and global coral-bleaching guidance", source: "NOAA Coral Reef Watch", url: "https://coralreefwatch.noaa.gov/satellite/analyses_guidance/enso_current_conditions.php" },
   { title: "2026 Super El Niño trending toward record-breaking intensity", source: "Severe Weather Europe", url: "https://www.severe-weather.eu/long-range-2/super-el-nino-2026-record-breaking-intensity-forecast-weather-impacts-united-states-canada-europe-fa/" },
 ];
 

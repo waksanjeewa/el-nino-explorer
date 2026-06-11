@@ -1,6 +1,6 @@
 import { Globe } from "./globe.js";
 import { EVENTS, MONTH_LABELS, IMPACTS, ENSO_INFO, SOURCES, classify, CLASS_THRESHOLDS,
-  TELE_CATS, NEWS_FALLBACK, NEWS_PROXY, NEWS_FEEDS, NEWS_KEYWORDS } from "./data.js";
+  TELE_CATS, NEWS_FALLBACK, NEWS_PROXY, NEWS_FEEDS, NEWS_KEYWORDS, PROJECTIONS } from "./data.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
@@ -283,6 +283,65 @@ function buildAbout() {
 }
 function openAbout(v) { $("#aboutOverlay").classList.toggle("open", v); }
 
+// ---------------- Projections panel (IRI plume + CPC strength odds) ----------------
+function plumeChartSVG() {
+  const W = 520, H = 200, padL = 40, padR = 12, padT = 16, padB = 30;
+  const data = PROJECTIONS.plume;
+  const x = (i) => padL + (i + 0.5) * (W - padL - padR) / data.length;
+  const y = (v) => padT + (100 - v) / 100 * (H - padT - padB);
+  let s = `<svg viewBox="0 0 ${W} ${H}" class="oni-chart" preserveAspectRatio="xMidYMid meet">`;
+  [0, 25, 50, 75, 100].forEach((g) => {
+    s += `<line x1="${padL}" y1="${y(g)}" x2="${W - padR}" y2="${y(g)}" stroke="#2a3550" stroke-width="1"/>`;
+    s += `<text x="${padL - 6}" y="${y(g) + 3}" text-anchor="end" class="oni-axis">${g}%</text>`;
+  });
+  // area under the El Niño probability line
+  let area = `M ${x(0)} ${y(data[0].elnino)}`;
+  data.forEach((d, i) => { area += ` L ${x(i)} ${y(d.elnino)}`; });
+  area += ` L ${x(data.length - 1)} ${y(0)} L ${x(0)} ${y(0)} Z`;
+  s += `<path d="${area}" fill="rgba(255,90,54,0.18)"/>`;
+  let line = `M ${x(0)} ${y(data[0].elnino)}`;
+  data.forEach((d, i) => { line += ` L ${x(i)} ${y(d.elnino)}`; });
+  s += `<path d="${line}" fill="none" stroke="#ff5a36" stroke-width="2.5" stroke-linejoin="round"/>`;
+  data.forEach((d, i) => {
+    s += `<circle cx="${x(i)}" cy="${y(d.elnino)}" r="3.5" fill="#ff5a36"><title>${d.season}: ${d.elnino}% El Niño</title></circle>`;
+    s += `<text x="${x(i)}" y="${y(d.elnino) - 8}" text-anchor="middle" class="oni-val">${d.elnino}</text>`;
+    s += `<text x="${x(i)}" y="${H - padB + 16}" text-anchor="middle" class="oni-lab">${d.season}</text>`;
+  });
+  s += `</svg>`;
+  return s;
+}
+
+function strengthOddsSVG() {
+  const W = 520, H = 64;
+  let s = `<svg viewBox="0 0 ${W} ${H}" class="oni-chart" preserveAspectRatio="xMidYMid meet">`;
+  let xa = 0;
+  PROJECTIONS.strengthOdds.forEach((o) => {
+    const w = (o.pct / 100) * W;
+    s += `<rect x="${xa}" y="8" width="${w - 2}" height="30" rx="6" fill="${o.color}"><title>${o.name}: ${o.pct}%</title></rect>`;
+    s += `<text x="${xa + w / 2}" y="28" text-anchor="middle" class="odds-pct">${o.pct}%</text>`;
+    xa += w;
+  });
+  s += `</svg>`;
+  return s;
+}
+
+function buildProjections() {
+  const p = PROJECTIONS;
+  const legend = p.strengthOdds.map((o) =>
+    `<span class="ckey"><i style="background:${o.color}"></i>${o.name}</span>`).join("");
+  $("#projBody").innerHTML = `
+    <div class="proj-status">
+      <span class="proj-pill">● ${p.status}</span>
+      <span class="proj-detail">${p.statusDetail}</span>
+    </div>
+    <h3 class="proj-h">Probability El Niño persists, by season <small>IRI/CPC plume · issued ${p.issued}</small></h3>
+    <div class="chart-wrap">${plumeChartSVG()}</div>
+    <h3 class="proj-h">Peak strength odds — Nov 2026 to Jan 2027 <small>NOAA CPC</small></h3>
+    <div class="chart-wrap">${strengthOddsSVG()}<div class="class-key" style="margin-top:6px">${legend}</div></div>
+    <ul class="impacts proj-notes">${p.notes.map((n) => `<li>${n}</li>`).join("")}</ul>`;
+}
+function openProj(v) { $("#projOverlay").classList.toggle("open", v); }
+
 // ---------------- wiring ----------------
 function wire() {
   $("#compareToggle").addEventListener("change", (e) => {
@@ -333,13 +392,26 @@ function wire() {
   $("#aboutBtn").addEventListener("click", () => openAbout(true));
   $("#aboutClose").addEventListener("click", () => openAbout(false));
   $("#aboutOverlay").addEventListener("click", (e) => { if (e.target.id === "aboutOverlay") openAbout(false); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") openAbout(false); });
+
+  // projections panel
+  $("#projBtn").addEventListener("click", () => openProj(true));
+  $("#statusPill").addEventListener("click", () => openProj(true));
+  $("#projClose").addEventListener("click", () => openProj(false));
+  $("#projOverlay").addEventListener("click", (e) => { if (e.target.id === "projOverlay") openProj(false); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") { openAbout(false); openProj(false); } });
+
+  // mobile tab switcher — shows one zone at a time on small screens
+  $$(".mtab").forEach((t) => t.addEventListener("click", () => {
+    $$(".mtab").forEach((x) => x.classList.toggle("on", x === t));
+    document.body.dataset.mview = t.dataset.view;
+    setTimeout(() => { globeA._resize(); globeB && globeB._resize(); }, 60);
+  }));
 }
 
 // ---------------- boot ----------------
 function boot() {
   globeA = new Globe($("#globeA"), { onHover: (im, px) => showTip(im, px) });
-  buildEventChips(); buildCompareSelects(); buildLegend(); buildAbout(); wire(); loadNews();
+  buildEventChips(); buildCompareSelects(); buildLegend(); buildAbout(); buildProjections(); wire(); loadNews();
   state.compare = true; $("#compareToggle").checked = true;
   initGlobeB();
   refresh();

@@ -90,6 +90,8 @@ export class Globe {
     this.pointer = new THREE.Vector2();
     this._hoverId = null;
     this.renderer.domElement.addEventListener("pointermove", (e) => this._onPointerMove(e));
+    // tap support (mobile): a tap places the pointer so the next hover-test fires
+    this.renderer.domElement.addEventListener("pointerdown", (e) => this._onPointerMove(e));
     this.renderer.domElement.addEventListener("pointerleave", () => { this._hoverId = null; this.onHover(null); });
 
     this._resize = this._resize.bind(this);
