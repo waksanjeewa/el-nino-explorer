@@ -219,11 +219,21 @@ function setPlaying(v) {
 function syncOnce() {
   if (globeB && globeA) globeB.setView(globeA.getView());
 }
+// Bidirectional lock: drag EITHER globe and the other follows.
+let syncGuard = false;
 function setLink(on) {
   state.linked = on;
   if (!globeB) return;
-  if (on) { syncOnce(); globeB.setMirror(globeA); }
-  else { globeB.setMirror(null); }
+  if (on) {
+    syncOnce();
+    // auto-rotate drives A only; B follows through the change events
+    globeB.setAutoRotate(false);
+    globeA.onViewChange = () => { if (syncGuard) return; syncGuard = true; globeB.setView(globeA.getView()); syncGuard = false; };
+    globeB.onViewChange = () => { if (syncGuard) return; syncGuard = true; globeA.setView(globeB.getView()); syncGuard = false; };
+  } else {
+    globeA.onViewChange = null; globeB.onViewChange = null;
+    globeB.setAutoRotate($("#toggleRotate").checked);
+  }
   $("#syncBtn").disabled = on;
 }
 
@@ -311,24 +321,25 @@ function plumeChartSVG() {
   return s;
 }
 
-function strengthOddsSVG() {
-  const W = 520, H = 64;
-  let s = `<svg viewBox="0 0 ${W} ${H}" class="oni-chart" preserveAspectRatio="xMidYMid meet">`;
-  let xa = 0;
-  PROJECTIONS.strengthOdds.forEach((o) => {
-    const w = (o.pct / 100) * W;
-    s += `<rect x="${xa}" y="8" width="${w - 2}" height="30" rx="6" fill="${o.color}"><title>${o.name}: ${o.pct}%</title></rect>`;
-    s += `<text x="${xa + w / 2}" y="28" text-anchor="middle" class="odds-pct">${o.pct}%</text>`;
-    xa += w;
-  });
-  s += `</svg>`;
-  return s;
+function strengthOddsHTML() {
+  const stats = PROJECTIONS.strengthStats.map((s) =>
+    `<div class="stat-card"><div class="stat-big">${s.big}</div><div class="stat-lbl">${s.label}</div></div>`).join("");
+  const max = Math.max(...PROJECTIONS.strengthOdds.map((o) => o.pct));
+  const rows = PROJECTIONS.strengthOdds.map((o) => `
+    <div class="odds-row">
+      <div class="odds-name"><b style="color:${o.color}">${o.name}</b><span>${o.range}</span></div>
+      <div class="odds-track"><div class="odds-fill" style="width:${(o.pct / max) * 100}%;background:${o.color}"></div></div>
+      <div class="odds-val">${o.pct}%</div>
+    </div>`).join("");
+  return `
+    <div class="stat-grid">${stats}</div>
+    <p class="odds-intro">How strong will the peak be? This far out, the individual bins are still roughly even —
+      what matters is the cumulative picture above. Bin odds (NOAA CPC):</p>
+    <div class="odds-list">${rows}</div>`;
 }
 
 function buildProjections() {
   const p = PROJECTIONS;
-  const legend = p.strengthOdds.map((o) =>
-    `<span class="ckey"><i style="background:${o.color}"></i>${o.name}</span>`).join("");
   $("#projBody").innerHTML = `
     <div class="proj-status">
       <span class="proj-pill">● ${p.status}</span>
@@ -336,8 +347,8 @@ function buildProjections() {
     </div>
     <h3 class="proj-h">Probability El Niño persists, by season <small>IRI/CPC plume · issued ${p.issued}</small></h3>
     <div class="chart-wrap">${plumeChartSVG()}</div>
-    <h3 class="proj-h">Peak strength odds — Nov 2026 to Jan 2027 <small>NOAA CPC</small></h3>
-    <div class="chart-wrap">${strengthOddsSVG()}<div class="class-key" style="margin-top:6px">${legend}</div></div>
+    <h3 class="proj-h">How strong could it get? <small>peak Nov 2026 – Jan 2027 · NOAA CPC</small></h3>
+    ${strengthOddsHTML()}
     <ul class="impacts proj-notes">${p.notes.map((n) => `<li>${n}</li>`).join("")}</ul>`;
 }
 function openProj(v) { $("#projOverlay").classList.toggle("open", v); }
@@ -357,7 +368,11 @@ function wire() {
   $("#opacity").addEventListener("input", (e) => { const v = parseFloat(e.target.value); globeA.setSSTOpacity(v); globeB && globeB.setSSTOpacity(v); });
   $("#toggleMarkers").addEventListener("change", (e) => { globeA.setMarkersVisible(e.target.checked); globeB && globeB.setMarkersVisible(e.target.checked); });
   $("#togglePatches").addEventListener("change", (e) => { globeA.setImpactsVisible(e.target.checked); globeB && globeB.setImpactsVisible(e.target.checked); });
-  $("#toggleRotate").addEventListener("change", (e) => { globeA.setAutoRotate(e.target.checked); globeB && globeB.setAutoRotate(e.target.checked); });
+  $("#toggleRotate").addEventListener("change", (e) => {
+    globeA.setAutoRotate(e.target.checked);
+    // when locked, B follows A via sync — keep its own motor off
+    globeB && globeB.setAutoRotate(state.linked ? false : e.target.checked);
+  });
 
   const rf = $("#regionFocus");
   IMPACTS.forEach((im) => {
@@ -400,12 +415,26 @@ function wire() {
   $("#projOverlay").addEventListener("click", (e) => { if (e.target.id === "projOverlay") openProj(false); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") { openAbout(false); openProj(false); } });
 
-  // mobile tab switcher — shows one zone at a time on small screens
+  // mobile navigation — Controls slides in as a drawer over the globe so you
+  // can watch the globe react live; Info is a full view; Globe closes both.
+  const setMTab = (view) => {
+    $$(".mtab").forEach((x) => x.classList.toggle("on", x.dataset.view === view));
+  };
+  const closeDrawer = () => { document.body.classList.remove("drawer-open"); };
   $$(".mtab").forEach((t) => t.addEventListener("click", () => {
-    $$(".mtab").forEach((x) => x.classList.toggle("on", x === t));
-    document.body.dataset.mview = t.dataset.view;
+    const v = t.dataset.view;
+    if (v === "controls") {
+      const open = document.body.classList.toggle("drawer-open");
+      document.body.dataset.mview = "globe";       // globe stays visible behind
+      setMTab(open ? "controls" : "globe");
+    } else {
+      closeDrawer();
+      document.body.dataset.mview = v;
+      setMTab(v);
+    }
     setTimeout(() => { globeA._resize(); globeB && globeB._resize(); }, 60);
   }));
+  $("#drawerClose").addEventListener("click", () => { closeDrawer(); setMTab("globe"); });
 }
 
 // ---------------- boot ----------------

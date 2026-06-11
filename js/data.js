@@ -164,10 +164,17 @@ export const PROJECTIONS = {
   ],
   // CPC peak-strength odds for Nov 2026 – Jan 2027
   strengthOdds: [
-    { name: "Very strong (≥2.0)", pct: 25, color: "#d7263d" },
-    { name: "Strong (1.5–1.9)", pct: 25, color: "#ff6b35" },
-    { name: "Moderate (1.0–1.4)", pct: 25, color: "#ffb24c" },
-    { name: "Weak / neutral", pct: 25, color: "#9aa7b4" },
+    { name: "Very strong", range: "≥ +2.0 °C — like 1997 & 2015", pct: 25, color: "#d7263d" },
+    { name: "Strong", range: "+1.5 to +1.9 °C", pct: 25, color: "#ff6b35" },
+    { name: "Moderate", range: "+1.0 to +1.4 °C", pct: 25, color: "#ffb24c" },
+    { name: "Weak / neutral", range: "below +1.0 °C", pct: 25, color: "#9aa7b4" },
+  ],
+  // The headline takeaways — cumulative odds tell the story better than the
+  // individual bins (which happen to be roughly even this far out).
+  strengthStats: [
+    { big: "~65%", label: "chance it reaches strong or stronger (≥ +1.5 °C) by October 2026" },
+    { big: "1 in 4", label: "chance of a very strong, record-class peak (≥ +2.0 °C) — the 1997 / 2015 club" },
+    { big: "75%", label: "chance of at least a moderate event at peak (Nov 2026 – Jan 2027)" },
   ],
   notes: [
     "Weekly Niño 3.4 reached +0.9 °C by mid-May 2026 and is rising rapidly.",

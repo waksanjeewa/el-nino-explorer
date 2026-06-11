@@ -342,8 +342,33 @@ body.cmp #infoB { display: block; }
 .proj-detail { font-size: 12.5px; color: #c6d2ec; flex: 1; min-width: 200px; line-height: 1.5; }
 .proj-h { font-size: 13px; font-weight: 700; margin: 16px 0 8px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
 .proj-h small { font-size: 10px; color: var(--muted); font-weight: 500; }
-.odds-pct { fill: #fff; font-size: 13px; font-weight: 800; }
 .proj-notes { margin-top: 14px; }
+
+/* strength odds: headline stats + bar rows */
+.stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.stat-card {
+  background: linear-gradient(180deg, #182441, #101a30); border: 1px solid var(--line);
+  border-radius: 12px; padding: 13px 12px; text-align: center;
+}
+.stat-big {
+  font-family: var(--font-display); font-size: 26px; font-weight: 700; line-height: 1.1;
+  background: linear-gradient(90deg, #ff8a5f, #ff5a36); -webkit-background-clip: text;
+  background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 6px;
+}
+.stat-lbl { font-size: 10.5px; color: #b9c6e2; line-height: 1.45; }
+.odds-intro { font-size: 11.5px; color: var(--muted); line-height: 1.55; margin-bottom: 10px; }
+.odds-list { display: flex; flex-direction: column; gap: 9px; }
+.odds-row { display: grid; grid-template-columns: 150px 1fr 38px; gap: 10px; align-items: center; }
+.odds-name { display: flex; flex-direction: column; line-height: 1.25; }
+.odds-name b { font-size: 12px; }
+.odds-name span { font-size: 9.5px; color: var(--muted); }
+.odds-track { height: 14px; background: #0c1426; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.odds-fill { height: 100%; border-radius: 7px; transition: width .6s ease; }
+.odds-val { font-size: 12.5px; font-weight: 700; text-align: right; }
+@media (max-width: 620px) {
+  .stat-grid { grid-template-columns: 1fr; }
+  .odds-row { grid-template-columns: 110px 1fr 34px; }
+}
 
 /* ---------- micro-interactions ---------- */
 .chip, .region-btn, .play, .sync-btn, .about-btn { will-change: transform; }
@@ -352,8 +377,9 @@ body.cmp #infoB { display: block; }
 .info-card, .news-card, .region-card { transition: border-color .2s; }
 .info-card:hover, .news-card:hover { border-color: rgba(120,160,255,.34); }
 
-/* ---------- mobile tab bar (hidden on desktop) ---------- */
+/* ---------- mobile tab bar & drawer button (hidden on desktop) ---------- */
 .mtabs { display: none; }
+.drawer-close { display: none; }
 
 /* ---------- responsive ---------- */
 @media (max-width: 1100px) {
@@ -378,9 +404,29 @@ body.cmp #infoB { display: block; }
   .stage { display: none; height: calc(100% - 54px); position: relative; }
   /* default = globe */
   body:not([data-mview]) .stage, body[data-mview="globe"] .stage { display: grid; }
-  body[data-mview="controls"] .panel.controls { display: block; }
   body[data-mview="info"] .panel.info { display: block; }
   .stage.compare { grid-template-columns: 1fr; grid-template-rows: 1fr 1fr; }
+
+  /* Controls = slide-in drawer over the globe, so changes are visible live */
+  .panel.controls {
+    display: block; position: fixed; z-index: 35; left: 0; top: 0;
+    bottom: calc(54px + env(safe-area-inset-bottom));
+    width: min(285px, 76vw); height: auto;
+    transform: translateX(-106%); transition: transform .28s ease;
+    background: rgba(9, 14, 27, .84); backdrop-filter: blur(18px);
+    border-right: 1px solid var(--line); box-shadow: 40px 0 70px -38px #000;
+    padding-top: 40px;
+  }
+  body.drawer-open .panel.controls { transform: translateX(0); }
+  /* nudge the globes right while the drawer is open so they stay watchable */
+  .stage { transition: transform .28s ease; }
+  body.drawer-open .stage { transform: translateX(19vw); }
+  .drawer-close {
+    display: flex; align-items: center; justify-content: center;
+    position: absolute; top: 8px; right: 10px; width: 30px; height: 30px;
+    border-radius: 50%; background: #1a2542; color: #cdd8ee;
+    border: 1px solid var(--line); font-size: 14px; cursor: pointer;
+  }
 
   .mtabs {
     display: flex; position: fixed; bottom: 0; left: 0; right: 0; z-index: 40; height: 54px;

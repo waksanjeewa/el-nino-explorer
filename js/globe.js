@@ -61,6 +61,8 @@ export class Globe {
     this.controls.enablePan = false;
     this.controls.autoRotate = true;
     this.controls.autoRotateSpeed = 0.35;
+    // notify app on any camera move (drag, zoom, damping, auto-rotate)
+    this.controls.addEventListener("change", () => { this.onViewChange && this.onViewChange(); });
 
     // ---- Lighting (even, data-viz friendly: zones read on every side) ----
     this.scene.add(new THREE.AmbientLight(0xeaf2ff, 1.7));
